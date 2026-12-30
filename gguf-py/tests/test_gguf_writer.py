@@ -26,6 +26,21 @@ def test_tensor_filter_preserves_data_offsets(tmp_path, use_temp_file):
     np.testing.assert_array_equal(tensors[1].data, data + 200)
 
 
+def test_vision_density_router_hparams_roundtrip(tmp_path):
+    path = tmp_path / "density-router.gguf"
+    writer = GGUFWriter(path, "clip")
+    writer.add_vision_density_router_hidden_size(128)
+    writer.add_vision_density_router_threshold(0.4)
+    writer.write_header_to_file()
+    writer.write_kv_data_to_file()
+    writer.write_tensors_to_file()
+    writer.close()
+
+    reader = GGUFReader(path)
+    assert reader.fields["clip.vision.density_router_hidden_size"].contents() == 128
+    assert reader.fields["clip.vision.density_router_threshold"].contents() == pytest.approx(0.4)
+
+
 @pytest.mark.parametrize("qtype", [GGMLQuantizationType.PTQ1_0, GGMLQuantizationType.TQ1_0])
 def test_ternary_tensor_payload_roundtrip(tmp_path, qtype):
     path = tmp_path / "ternary.gguf"
